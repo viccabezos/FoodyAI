@@ -29,15 +29,17 @@ Planifier les repas avec des contraintes alimentaires est fastidieux. Les soluti
 
 ## Roadmap Structure
 
-### Milestone 1: Foundation (Week 1)
+### Milestone 1: Foundation (Week 1) ✅ COMPLETE
 **Focus:** Convex setup, household management, PDF upload
 **Capabilities:** household-management (MVP)
 **Deliverable:** Create household, add members, upload dietary constraints
+**Status:** All features implemented and tested. Household CRUD, member management, PDF upload with view/download functionality working.
 
-### Milestone 2: AI Core (Week 2)
+### Milestone 2: AI Core (Week 2) ✅ COMPLETE
 **Focus:** AI SDK integration, meal plan generation
 **Capabilities:** meal-generation (MVP)
 **Deliverable:** Generate weekly meal plans with structured output
+**Status:** AI SDK integrated with OpenAI GPT-4o-mini. Meal plan generation working with household context, dietary constraints, and preferences. UI includes generation form, weekly view with day selector, meal editing, and ingredient substitution.
 
 ### Milestone 3: Shopping & Feedback (Week 3)
 **Focus:** Shopping lists, user feedback, learning loop
