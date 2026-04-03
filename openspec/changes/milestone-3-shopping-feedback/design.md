@@ -6,6 +6,7 @@ Milestone 3 extends the existing household and meal plan flows with two adjacent
 **Goals:**
 - Generate a household-scoped shopping list from an existing meal plan
 - Support lightweight export options that work before auth and external integrations exist
+- Create a page shopping list that manage the exportation options and lists the grocery in a checkable list for the user be able to track  by himself to the market. 
 - Capture per-meal and weekly feedback that can be updated later
 - Reuse feedback to improve later meal generation prompts and member preferences
 - Keep implementation aligned with the current one-household MVP data model

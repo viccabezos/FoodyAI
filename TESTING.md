@@ -58,6 +58,25 @@ npm run lint
 npx tsc --noEmit
 ```
 
+## AI Provider Smoke Checks
+
+Before running smoke checks, set provider keys as needed:
+
+- `OPENROUTER_API_KEY` for the OpenRouter path
+
+Provider selection guardrails:
+
+- OpenRouter is always used for meal generation
+
+Run these in the repo root to verify the active meal-generation provider path:
+
+```bash
+npx convex run testGoogleAI:testGoogleAI '{}'
+npx convex run testGoogleAI:testGoogleMealPlan '{}'
+```
+
+Verify the returned message includes the expected provider/model snapshot (for example `openrouter:openrouter/free`).
+
 ## Known Gaps (Expected)
 
 - Authentication is not wired yet.

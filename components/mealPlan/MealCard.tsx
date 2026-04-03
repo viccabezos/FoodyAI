@@ -4,21 +4,28 @@ import { useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
+import { ingredientDisplay, parseIngredientFromText, type IngredientValue } from '@/lib/mealIngredients';
 
 interface Meal {
   type: string;
   name: string;
   description: string;
-  ingredients: string[];
+  ingredients: IngredientValue[];
   calories?: number;
   prepTime?: number;
 }
 
 interface MealCardProps {
   meal: Meal;
+  dayKey: string;
   dayIndex: number;
   mealIndex: number;
   mealPlanId: Id<'mealPlans'>;
+  existingFeedback?: {
+    _id: Id<'feedbackRecords'>;
+    rating: number;
+    notes?: string;
+  };
 }
 
 const MEAL_ICONS: Record<string, string> = {
@@ -28,15 +35,20 @@ const MEAL_ICONS: Record<string, string> = {
   snacks: '🍿',
 };
 
-export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProps) {
+export function MealCard({ meal, dayKey, dayIndex, mealIndex, mealPlanId, existingFeedback }: MealCardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editedMeal, setEditedMeal] = useState(meal);
   const [substituteMode, setSubstituteMode] = useState(false);
   const [oldIngredient, setOldIngredient] = useState('');
   const [newIngredient, setNewIngredient] = useState('');
+  const [feedbackRating, setFeedbackRating] = useState(existingFeedback?.rating ?? 0);
+  const [feedbackNotes, setFeedbackNotes] = useState(existingFeedback?.notes ?? '');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
 
   const updateMeal = useMutation(api.mealPlans.updateMeal);
   const substituteIngredient = useMutation(api.mealPlans.substituteIngredient);
+  const submitMealFeedback = useMutation(api.feedbackRecords.submitMealFeedback);
+  const editFeedback = useMutation(api.feedbackRecords.editFeedback);
 
   const handleSave = async () => {
     try {
@@ -75,6 +87,38 @@ export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProp
 
   const icon = MEAL_ICONS[meal.type.toLowerCase()] || '🍽️';
 
+  const handleFeedbackSave = async () => {
+    if (feedbackRating < 1 || feedbackRating > 5) {
+      alert('Please select a rating between 1 and 5.');
+      return;
+    }
+
+    setFeedbackSubmitting(true);
+    try {
+      if (existingFeedback) {
+        await editFeedback({
+          feedbackId: existingFeedback._id,
+          rating: feedbackRating,
+          notes: feedbackNotes.trim() || undefined,
+        });
+      } else {
+        await submitMealFeedback({
+          mealPlanId,
+          day: dayKey,
+          mealType: meal.type,
+          mealName: meal.name,
+          rating: feedbackRating,
+          notes: feedbackNotes.trim() || undefined,
+        });
+      }
+    } catch (error) {
+      console.error('Failed to save meal feedback:', error);
+      alert('Failed to save meal feedback');
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  };
+
   if (isEditing) {
     return (
       <div className="border rounded-lg p-4 bg-gray-50">
@@ -103,8 +147,17 @@ export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProp
             <label className="block text-sm font-medium mb-1">Ingredients (comma-separated)</label>
             <input
               type="text"
-              value={editedMeal.ingredients.join(', ')}
-              onChange={(e) => setEditedMeal({ ...editedMeal, ingredients: e.target.value.split(',').map(i => i.trim()) })}
+              value={editedMeal.ingredients.map((ingredient) => ingredientDisplay(ingredient)).join(', ')}
+              onChange={(e) =>
+                setEditedMeal({
+                  ...editedMeal,
+                  ingredients: e.target.value
+                    .split(',')
+                    .map((ingredient) => ingredient.trim())
+                    .filter(Boolean)
+                    .map((ingredient) => parseIngredientFromText(ingredient)),
+                })
+              }
               className="w-full px-3 py-2 border rounded-md"
             />
           </div>
@@ -151,7 +204,7 @@ export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProp
                   key={idx}
                   className="text-xs bg-gray-100 px-2 py-1 rounded"
                 >
-                  {ingredient}
+                  {ingredientDisplay(ingredient)}
                 </span>
               ))}
             </div>
@@ -196,9 +249,14 @@ export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProp
               className="px-3 py-2 border rounded-md text-sm"
             >
               <option value="">Select ingredient...</option>
-              {meal.ingredients.map((ing) => (
-                <option key={ing} value={ing}>{ing}</option>
-              ))}
+              {meal.ingredients.map((ingredient, idx) => {
+                const ingredientText = ingredientDisplay(ingredient);
+                return (
+                  <option key={`${ingredientText}-${idx}`} value={ingredientText}>
+                    {ingredientText}
+                  </option>
+                );
+              })}
             </select>
             <span className="self-center">→</span>
             <input
@@ -218,6 +276,48 @@ export function MealCard({ meal, dayIndex, mealIndex, mealPlanId }: MealCardProp
           </div>
         </div>
       )}
+
+      <div className="mt-4 pt-4 border-t space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium">Meal Feedback</p>
+          {existingFeedback && (
+            <span className="text-xs text-green-700 bg-green-100 px-2 py-1 rounded">Previously submitted</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-gray-600" htmlFor={`rating-${dayIndex}-${mealIndex}`}>
+            Rating
+          </label>
+          <select
+            id={`rating-${dayIndex}-${mealIndex}`}
+            value={feedbackRating}
+            onChange={(e) => setFeedbackRating(Number(e.target.value))}
+            className="px-2 py-1 border rounded-md text-sm"
+          >
+            <option value={0}>Select...</option>
+            {[1, 2, 3, 4, 5].map((rating) => (
+              <option key={rating} value={rating}>
+                {rating}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-gray-500">1 = poor, 5 = excellent</span>
+        </div>
+        <textarea
+          value={feedbackNotes}
+          onChange={(e) => setFeedbackNotes(e.target.value)}
+          placeholder="Optional notes about what worked or did not work"
+          rows={2}
+          className="w-full px-3 py-2 border rounded-md text-sm"
+        />
+        <button
+          onClick={handleFeedbackSave}
+          disabled={feedbackSubmitting || feedbackRating === 0}
+          className="px-3 py-2 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {feedbackSubmitting ? 'Saving...' : existingFeedback ? 'Update Feedback' : 'Save Feedback'}
+        </button>
+      </div>
     </div>
   );
 }

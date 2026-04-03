@@ -1,11 +1,22 @@
 import { z } from "zod";
 
+export const ingredientSchema = z.union([
+  z.string(),
+  z.object({
+    name: z.string(),
+    normalizedName: z.string(),
+    quantity: z.number().optional(),
+    unit: z.string().optional(),
+    category: z.string().optional(),
+  }),
+]);
+
 // Schema for individual meal
 export const mealSchema = z.object({
   type: z.enum(["breakfast", "lunch", "dinner", "snacks"]),
   name: z.string(),
   description: z.string(),
-  ingredients: z.array(z.string()),
+  ingredients: z.array(ingredientSchema),
   calories: z.number().optional(),
   prepTime: z.number().optional(), // minutes
 });

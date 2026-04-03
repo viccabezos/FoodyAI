@@ -25,7 +25,7 @@ Known gaps:
 - React 19 + TypeScript
 - Tailwind CSS v4
 - Convex (database/functions)
-- Vercel AI SDK providers (Google + OpenAI package support in repo)
+- Vercel AI SDK via OpenRouter (`@ai-sdk/openai`)
 
 ## Local Setup
 
@@ -64,6 +64,27 @@ Open:
 npm run lint
 npx tsc --noEmit
 ```
+
+## AI Provider Setup (Meal Generation)
+
+Meal generation now runs only through OpenRouter.
+
+Non-secret environment variables:
+
+- `MEAL_OPENROUTER_MODEL`: OpenRouter model id for meal generation (default: `openrouter/free`)
+
+Secret keys required:
+
+- OpenRouter: `OPENROUTER_API_KEY`
+
+Convex smoke-test action for configured provider path:
+
+```bash
+npx convex run testGoogleAI:testGoogleAI '{}'
+npx convex run testGoogleAI:testGoogleMealPlan '{}'
+```
+
+Each test response includes the provider/model snapshot so you can verify which path executed.
 
 ## Repo Highlights
 
