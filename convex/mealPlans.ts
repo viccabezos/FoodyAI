@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { normalizeIngredient, normalizeIngredientName, parseIngredientFromText } from "../lib/mealIngredients";
+import { requireOwnedHousehold, requireOwnedMealPlan } from './auth';
 
 const ingredientValidator = v.union(
   v.string(),
@@ -54,6 +55,8 @@ export const save = mutation({
     learningContext: v.optional(learningContextValidator),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     const normalizedDays = args.days.map((day) => ({
       ...day,
       meals: day.meals.map((meal) => ({
@@ -80,7 +83,7 @@ export const get = query({
     id: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    return await requireOwnedMealPlan(ctx, args.id);
   },
 });
 
@@ -89,6 +92,8 @@ export const getByHousehold = query({
     householdId: v.id("households"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     return await ctx.db
       .query("mealPlans")
       .withIndex("by_household", (q) => q.eq("householdId", args.householdId))
@@ -103,6 +108,8 @@ export const getByHouseholdAndWeek = query({
     weekStart: v.number(),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     return await ctx.db
       .query("mealPlans")
       .withIndex("by_household_week", (q) =>
@@ -117,6 +124,7 @@ export const deletePlan = mutation({
     id: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.id);
     await ctx.db.delete(args.id);
     return { success: true };
   },
@@ -137,10 +145,7 @@ export const updateMeal = mutation({
       }),
   },
   handler: async (ctx, args) => {
-    const mealPlan = await ctx.db.get(args.mealPlanId);
-    if (!mealPlan) {
-      throw new Error("Meal plan not found");
-    }
+    const mealPlan = await requireOwnedMealPlan(ctx, args.mealPlanId);
 
     const updatedDays = [...mealPlan.days];
     if (updatedDays[args.dayIndex] && updatedDays[args.dayIndex].meals[args.mealIndex]) {
@@ -164,10 +169,7 @@ export const substituteIngredient = mutation({
     newIngredient: v.string(),
   },
   handler: async (ctx, args) => {
-    const mealPlan = await ctx.db.get(args.mealPlanId);
-    if (!mealPlan) {
-      throw new Error("Meal plan not found");
-    }
+    const mealPlan = await requireOwnedMealPlan(ctx, args.mealPlanId);
 
     const updatedDays = [...mealPlan.days];
     const meal = updatedDays[args.dayIndex]?.meals[args.mealIndex];

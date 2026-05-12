@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { normalizeIngredientName } from "../lib/mealIngredients";
+import { requireOwnedHousehold, requireOwnedMealPlan, requireOwnedPerson } from './auth';
 
 type LearningSignalSummary = {
   mealName: string;
@@ -149,9 +150,12 @@ export const submitMealFeedback = mutation({
   handler: async (ctx, args) => {
     ensureRatingRange(args.rating);
 
-    const mealPlan = await ctx.db.get(args.mealPlanId);
-    if (!mealPlan) {
-      throw new Error("Meal plan not found");
+    const mealPlan = await requireOwnedMealPlan(ctx, args.mealPlanId);
+    if (args.memberId) {
+      const member = await requireOwnedPerson(ctx, args.memberId);
+      if (member.householdId !== mealPlan.householdId) {
+        throw new Error('Member does not belong to this household');
+      }
     }
 
     const now = Date.now();
@@ -188,9 +192,12 @@ export const submitWeeklyFeedback = mutation({
   handler: async (ctx, args) => {
     ensureRatingRange(args.rating);
 
-    const mealPlan = await ctx.db.get(args.mealPlanId);
-    if (!mealPlan) {
-      throw new Error("Meal plan not found");
+    const mealPlan = await requireOwnedMealPlan(ctx, args.mealPlanId);
+    if (args.memberId) {
+      const member = await requireOwnedPerson(ctx, args.memberId);
+      if (member.householdId !== mealPlan.householdId) {
+        throw new Error('Member does not belong to this household');
+      }
     }
 
     const now = Date.now();
@@ -227,6 +234,7 @@ export const editFeedback = mutation({
     if (!existing) {
       throw new Error("Feedback record not found");
     }
+    await requireOwnedHousehold(ctx, existing.householdId);
 
     const now = Date.now();
     if (isLatestFeedback(existing)) {
@@ -269,6 +277,8 @@ export const getByMealPlan = query({
     includeSuperseded: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     const feedback = await ctx.db
       .query("feedbackRecords")
       .withIndex("by_meal_plan", (q) => q.eq("mealPlanId", args.mealPlanId))
@@ -288,6 +298,8 @@ export const getByHouseholdWeek = query({
     includeSuperseded: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     const feedback = await ctx.db
       .query("feedbackRecords")
       .withIndex("by_household_week", (q) =>
@@ -308,6 +320,8 @@ export const getLearningSignals = query({
     lookbackDays: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     const feedback = await ctx.db
       .query("feedbackRecords")
       .withIndex("by_household", (q) => q.eq("householdId", args.householdId))

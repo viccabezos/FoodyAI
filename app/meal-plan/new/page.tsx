@@ -11,6 +11,14 @@ export default function NewMealPlanPage() {
   if (household === undefined) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-2xl">
+        <div className="mb-4 flex items-center gap-4 text-sm">
+          <Link href="/" className="text-blue-600 hover:text-blue-800">
+            Home
+          </Link>
+          <Link href="/meal-plan" className="text-blue-600 hover:text-blue-800">
+            Back to Meal Plans
+          </Link>
+        </div>
         <div>Loading...</div>
       </div>
     );
@@ -19,6 +27,14 @@ export default function NewMealPlanPage() {
   if (household === null) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-2xl">
+        <div className="mb-4 flex items-center gap-4 text-sm">
+          <Link href="/" className="text-blue-600 hover:text-blue-800">
+            Home
+          </Link>
+          <Link href="/meal-plan" className="text-blue-600 hover:text-blue-800">
+            Back to Meal Plans
+          </Link>
+        </div>
         <div className="text-center py-8">
           <p className="mb-4">You need to create a household first.</p>
           <Link
@@ -34,7 +50,10 @@ export default function NewMealPlanPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <div className="mb-6">
+      <div className="mb-6 flex items-center gap-4 text-sm">
+        <Link href="/" className="text-blue-600 hover:text-blue-800">
+          Home
+        </Link>
         <Link href="/meal-plan" className="text-blue-600 hover:text-blue-800">
           ← Back to Meal Plans
         </Link>

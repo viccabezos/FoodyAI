@@ -51,6 +51,208 @@ function parseObjectFromText(raw: string): unknown {
   }
 }
 
+const DAY_VALUES = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+
+const MEAL_TYPE_VALUES = ["breakfast", "lunch", "dinner", "snacks"] as const;
+
+type DayValue = (typeof DAY_VALUES)[number];
+type MealTypeValue = (typeof MEAL_TYPE_VALUES)[number];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function normalizeDayValue(value: unknown): DayValue | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return DAY_VALUES.includes(normalized as DayValue) ? (normalized as DayValue) : null;
+}
+
+function normalizeMealTypeValue(value: unknown): MealTypeValue | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "snack") {
+    return "snacks";
+  }
+
+  return MEAL_TYPE_VALUES.includes(normalized as MealTypeValue)
+    ? (normalized as MealTypeValue)
+    : null;
+}
+
+function normalizeNumberValue(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
+  return undefined;
+}
+
+function normalizeIngredientList(value: unknown): string[] {
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((item) => {
+      if (typeof item === "string") {
+        return item;
+      }
+
+      if (isRecord(item) && typeof item.name === "string") {
+        return item.name;
+      }
+
+      return null;
+    })
+    .filter((item): item is string => Boolean(item));
+}
+
+function normalizeGeneratedMeal(value: unknown): {
+  type: MealTypeValue;
+  name: string;
+  description: string;
+  ingredients: string[];
+  calories?: number;
+  prepTime?: number;
+} | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const type = normalizeMealTypeValue(value.type);
+  if (!type) {
+    return null;
+  }
+
+  const calories = normalizeNumberValue(value.calories);
+  const prepTime = normalizeNumberValue(value.prepTime);
+
+  return {
+    type,
+    name:
+      typeof value.name === "string"
+        ? value.name
+        : typeof value.meal_name === "string"
+          ? value.meal_name
+          : "Untitled meal",
+    description:
+      typeof value.description === "string"
+        ? value.description
+        : typeof value.summary === "string"
+          ? value.summary
+          : "",
+    ingredients: normalizeIngredientList(value.ingredients),
+    ...(calories !== undefined ? { calories } : {}),
+    ...(prepTime !== undefined ? { prepTime } : {}),
+  };
+}
+
+function normalizeMealPlanObject(value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value;
+  }
+
+  const dayFromKeyedObject = DAY_VALUES.flatMap((dayKey) => {
+    const keyedDay = value[dayKey];
+    if (!isRecord(keyedDay)) {
+      return [];
+    }
+
+    return [{ day: dayKey, ...keyedDay }];
+  });
+
+  const rawDays = Array.isArray(value.days)
+    ? value.days
+    : dayFromKeyedObject.length > 0
+      ? dayFromKeyedObject
+      : [];
+
+  const days = rawDays
+    .map((rawDay) => {
+      if (!isRecord(rawDay)) {
+        return null;
+      }
+
+      const day = normalizeDayValue(rawDay.day);
+      if (!day) {
+        return null;
+      }
+
+      const meals = (Array.isArray(rawDay.meals) ? rawDay.meals : [])
+        .map((rawMeal) => normalizeGeneratedMeal(rawMeal))
+        .filter(
+          (
+            meal
+          ): meal is {
+            type: MealTypeValue;
+            name: string;
+            description: string;
+            ingredients: string[];
+            calories?: number;
+            prepTime?: number;
+          } => Boolean(meal)
+        );
+
+      return {
+        day,
+        meals,
+      };
+    })
+    .filter(
+      (
+        day
+      ): day is {
+        day: DayValue;
+        meals: Array<{
+          type: MealTypeValue;
+          name: string;
+          description: string;
+          ingredients: string[];
+          calories?: number;
+          prepTime?: number;
+        }>;
+      } => Boolean(day)
+    );
+
+  return { days };
+}
+
+function normalizeRegeneratedMealObject(value: unknown): unknown {
+  const meal = normalizeGeneratedMeal(value);
+  if (!meal) {
+    return value;
+  }
+
+  return meal;
+}
+
 type LearningContextPayload = {
   positiveMeals: string[];
   negativeMeals: string[];
@@ -329,9 +531,9 @@ Generate a complete 7-day meal plan starting from the given week. Return the res
       const object = await generateJsonWithRetries({
         modelName: config.model,
         system: getMealPlanningInstructions(),
-        prompt: `${prompt}\n\nReturn only valid JSON with a top-level \"days\" array. No markdown or extra text.`,
+        prompt: `${prompt}\n\nReturn only valid json with a top-level \"days\" array. No markdown or extra text.`,
       });
-      const mealPlan = mealPlanSchema.parse(object);
+      const mealPlan = mealPlanSchema.parse(normalizeMealPlanObject(object));
 
       // Ensure all days are present
       const DAYS_OF_WEEK: Array<"monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday"> = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -461,9 +663,9 @@ Generate a different meal that still respects the household dietary constraints.
       const object = await generateJsonWithRetries({
         modelName: config.model,
         system: getMealPlanningInstructions(),
-        prompt: `${prompt}\n\nReturn only valid JSON for a single meal object. No markdown or extra text.`,
+        prompt: `${prompt}\n\nReturn only valid json for a single meal object. No markdown or extra text.`,
       });
-      const meal = regeneratedMealSchema.parse(object);
+      const meal = regeneratedMealSchema.parse(normalizeRegeneratedMealObject(object));
       const normalizedMeal = {
         ...meal,
         ingredients: meal.ingredients.map((ingredient) =>

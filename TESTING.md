@@ -10,13 +10,14 @@ This guide covers manual regression checks for the currently shipped MVP flows.
 
 ## Core Smoke Flow
 
-1. Open `/` and verify the FoodyAI entry page renders with links to Household and Meal Plans.
-2. Navigate to `/household`.
-3. If no household exists, create one.
-4. Add at least one member with constraints/preferences.
-5. Navigate to `/meal-plan/new` and generate a meal plan.
-6. Verify redirect to the created meal plan detail page.
-7. Open `/meal-plan` and verify the new plan appears.
+1. Open `/` and verify the FoodyAI entry page renders.
+2. Create an account or sign in.
+3. Navigate to `/household`.
+4. If no household exists, create one.
+5. Add at least one member with constraints/preferences.
+6. Navigate to `/meal-plan/new` and generate a meal plan.
+7. Verify redirect to the created meal plan detail page.
+8. Open `/meal-plan` and verify the new plan appears.
 
 ## Detailed Checks
 
@@ -46,8 +47,16 @@ This guide covers manual regression checks for the currently shipped MVP flows.
 
 ### Routing and Guardrails
 
+- Visit `/household` while signed out and verify redirect to sign-in.
 - Visit `/meal-plan/new` without a household and confirm the create-household prompt appears.
 - Verify root-page links route to implemented screens.
+
+### Auth and Ownership
+
+- Create data while signed in as User A, then sign out.
+- Sign in as User B and verify User A household/member/meal-plan data is not visible.
+- Return to User A and verify prior data is still available.
+- Use **Reset local data** on `/household` and verify User A data is cleared.
 
 ## Local Quality Gates
 
@@ -71,14 +80,12 @@ Provider selection guardrails:
 Run these in the repo root to verify the active meal-generation provider path:
 
 ```bash
-npx convex run testGoogleAI:testGoogleAI '{}'
-npx convex run testGoogleAI:testGoogleMealPlan '{}'
+npx convex run testMealAI:testConfiguredAI '{}'
+npx convex run testMealAI:testConfiguredMealPlan '{}'
 ```
 
 Verify the returned message includes the expected provider/model snapshot (for example `openrouter:openrouter/free`).
 
 ## Known Gaps (Expected)
 
-- Authentication is not wired yet.
-- Shopping list and feedback workflows are planned but not shipped.
 - PDF upload UX still needs deeper validation coverage.

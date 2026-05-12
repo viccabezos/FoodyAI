@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
@@ -53,11 +54,35 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
   }
   
   if (person === undefined) {
-    return <div className="container mx-auto px-4 py-8">Loading...</div>;
+    return (
+      <div className="container mx-auto max-w-2xl px-4 py-8">
+        <div className="mb-4 flex items-center gap-4 text-sm">
+          <Link href="/" className="text-blue-600 hover:text-blue-800">
+            Home
+          </Link>
+          <Link href="/household" className="text-blue-600 hover:text-blue-800">
+            Back to Household
+          </Link>
+        </div>
+        Loading...
+      </div>
+    );
   }
   
   if (person === null) {
-    return <div className="container mx-auto px-4 py-8">Person not found</div>;
+    return (
+      <div className="container mx-auto max-w-2xl px-4 py-8">
+        <div className="mb-4 flex items-center gap-4 text-sm">
+          <Link href="/" className="text-blue-600 hover:text-blue-800">
+            Home
+          </Link>
+          <Link href="/household" className="text-blue-600 hover:text-blue-800">
+            Back to Household
+          </Link>
+        </div>
+        Person not found
+      </div>
+    );
   }
   
   const handleSubmit = async (e: React.FormEvent) => {
@@ -112,6 +137,14 @@ export default function EditPersonPage({ params }: EditPersonPageProps) {
   
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
+      <div className="mb-4 flex items-center gap-4 text-sm">
+        <Link href="/" className="text-blue-600 hover:text-blue-800">
+          Home
+        </Link>
+        <Link href="/household" className="text-blue-600 hover:text-blue-800">
+          Back to Household
+        </Link>
+      </div>
       <h1 className="text-3xl font-bold mb-6">Edit Member</h1>
       
       <form onSubmit={handleSubmit} className="space-y-4">

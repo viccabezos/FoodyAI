@@ -1,12 +1,16 @@
 'use client';
 
 import { useQuery } from 'convex/react';
+import { useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { PersonList } from '@/components/person/PersonList';
 import Link from 'next/link';
+import { UserButton } from '@clerk/nextjs';
 
 export function HouseholdView() {
+  const hasClerk = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
   const household = useQuery(api.households.getMyHousehold);
+  const resetMyData = useMutation(api.households.resetMyData);
   
   if (household === undefined) {
     return <div>Loading...</div>;
@@ -26,13 +30,39 @@ export function HouseholdView() {
     );
   }
   
+  const handleReset = async () => {
+    if (!confirm('Reset your local household data? This removes members, meal plans, shopping lists, and feedback.')) {
+      return;
+    }
+
+    try {
+      await resetMyData();
+    } catch (error) {
+      console.error('Failed to reset household data:', error);
+      alert('Failed to reset data. Please try again.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="border rounded-lg p-6">
-        <h2 className="text-2xl font-bold mb-2">{household.name}</h2>
-        <p className="text-gray-600">
-          Created: {new Date(household.createdAt).toLocaleDateString()}
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold mb-2">{household.name}</h2>
+            <p className="text-gray-600">
+              Created: {new Date(household.createdAt).toLocaleDateString()}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleReset}
+              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            >
+              Reset local data
+            </button>
+            {hasClerk ? <UserButton afterSignOutUrl="/" /> : null}
+          </div>
+        </div>
       </div>
       
       <div>

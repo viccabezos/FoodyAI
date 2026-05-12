@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { normalizeIngredient } from "../lib/mealIngredients";
+import { requireOwnedMealPlan } from './auth';
 
 type MealType = "breakfast" | "lunch" | "dinner" | "snacks";
 
@@ -240,10 +241,7 @@ async function regenerateAndPersist(
   ctx: MutationCtx,
   mealPlanId: Doc<"mealPlans">["_id"]
 ) {
-  const mealPlan = await ctx.db.get(mealPlanId);
-  if (!mealPlan) {
-    throw new Error("Meal plan not found");
-  }
+  const mealPlan = await requireOwnedMealPlan(ctx, mealPlanId);
 
   const persons = await ctx.db
     .query("persons")
@@ -282,6 +280,8 @@ export const getByMealPlan = query({
     mealPlanId: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     return await ctx.db
       .query("shoppingLists")
       .withIndex("by_meal_plan", (q) => q.eq("mealPlanId", args.mealPlanId))
@@ -294,6 +294,8 @@ export const generateFromMealPlan = mutation({
     mealPlanId: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     const shoppingListId = await regenerateAndPersist(ctx, args.mealPlanId);
     return {
       success: true,
@@ -307,6 +309,8 @@ export const refreshFromMealPlan = mutation({
     mealPlanId: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     const shoppingListId = await regenerateAndPersist(ctx, args.mealPlanId);
     return {
       success: true,
@@ -320,6 +324,8 @@ export const getOrGenerateByMealPlan = mutation({
     mealPlanId: v.id("mealPlans"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     let shoppingList = await ctx.db
       .query("shoppingLists")
       .withIndex("by_meal_plan", (q) => q.eq("mealPlanId", args.mealPlanId))
@@ -340,6 +346,8 @@ export const exportByMealPlan = query({
     format: v.union(v.literal("plain_text"), v.literal("markdown"), v.literal("printable")),
   },
   handler: async (ctx, args) => {
+    await requireOwnedMealPlan(ctx, args.mealPlanId);
+
     const shoppingList = await ctx.db
       .query("shoppingLists")
       .withIndex("by_meal_plan", (q) => q.eq("mealPlanId", args.mealPlanId))

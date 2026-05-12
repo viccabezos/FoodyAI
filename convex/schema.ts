@@ -1,5 +1,5 @@
-import { defineSchema, defineTable } from "convex/server";
-import { v } from "convex/values";
+import { defineSchema, defineTable } from 'convex/server';
+import { v } from 'convex/values';
 
 const normalizedIngredient = v.object({
   name: v.string(),
@@ -14,7 +14,7 @@ const ingredientValue = v.union(v.string(), normalizedIngredient);
 export default defineSchema({
   households: defineTable({
     name: v.string(),
-    ownerId: v.string(), // Mock user ID for Milestone 1
+    ownerId: v.string(),
     createdAt: v.number(),
   })
     .index("by_owner", ["ownerId"]),
@@ -22,8 +22,8 @@ export default defineSchema({
   persons: defineTable({
     householdId: v.id("households"),
     name: v.string(),
-    constraints: v.optional(v.string()), // Free text dietary constraints
-    constraintsFileId: v.optional(v.id("_storage")), // PDF file storage ID
+    constraints: v.optional(v.string()),
+    constraintsFileId: v.optional(v.id('_storage')),
     preferences: v.object({
       likes: v.array(v.string()),
       dislikes: v.array(v.string()),
@@ -34,35 +34,36 @@ export default defineSchema({
       dinner: v.boolean(),
       snacks: v.boolean(),
     }),
-    goals: v.optional(v.string()), // weight loss, anti-inflammatory, etc.
+    goals: v.optional(v.string()),
     createdAt: v.number(),
   })
-    .index("by_household", ["householdId"]),
+    .index('by_household', ['householdId'])
+    .index('by_constraints_file', ['constraintsFileId']),
 
   mealPlans: defineTable({
     householdId: v.id("households"),
-    weekStart: v.number(), // Timestamp for the week start
-    status: v.string(), // "generating", "active", "archived"
+    weekStart: v.number(),
+    status: v.string(),
     days: v.array(
       v.object({
-        day: v.string(), // "monday", "tuesday", etc.
+        day: v.string(),
         meals: v.array(
           v.object({
-            type: v.string(), // "breakfast", "lunch", "dinner", "snacks"
+            type: v.string(),
             name: v.string(),
             description: v.string(),
             ingredients: v.array(ingredientValue),
             calories: v.optional(v.number()),
-            prepTime: v.optional(v.number()), // minutes
+            prepTime: v.optional(v.number()),
           })
         ),
       })
     ),
     generatedAt: v.number(),
     params: v.object({
-      budget: v.optional(v.string()), // "low", "medium", "high"
-      effort: v.optional(v.string()), // "quick", "moderate", "elaborate"
-      cuisine: v.optional(v.string()), // "french", "italian", "asian", etc.
+      budget: v.optional(v.string()),
+      effort: v.optional(v.string()),
+      cuisine: v.optional(v.string()),
     }),
     learningContext: v.optional(
       v.object({

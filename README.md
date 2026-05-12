@@ -7,17 +7,12 @@ manage member dietary profiles, and generate weekly AI meal plans.
 
 Implemented now:
 
-- Household creation and update
+- Clerk sign-up, sign-in, and sign-out with protected app routes
+- Household creation and update scoped to the signed-in user
 - Member create/edit/remove flows
 - Dietary profile capture (constraints, likes/dislikes, goals, meal participation)
 - Weekly meal plan generation and storage
-- Meal-plan list/detail view and single-meal editing
-
-Known gaps:
-
-- Authentication is not integrated yet
-- Shopping list and feedback loop are not implemented yet
-- Production deployment hardening is still pending
+- Shopping list generation/export and feedback loop capture
 
 ## Stack
 
@@ -65,6 +60,28 @@ npm run lint
 npx tsc --noEmit
 ```
 
+## Authentication + Convex Setup
+
+Required app environment variables (`.env.local`):
+
+- `NEXT_PUBLIC_CONVEX_URL`
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+- `CLERK_SECRET_KEY`
+- `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`
+- `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`
+- `NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/household`
+- `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/household`
+
+Required Convex environment variable:
+
+- `CLERK_JWT_ISSUER_DOMAIN` (for example `https://<your-clerk-subdomain>.clerk.accounts.dev`)
+
+Set Convex env variables with:
+
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<your-clerk-domain>
+```
+
 ## AI Provider Setup (Meal Generation)
 
 Meal generation now runs only through OpenRouter.
@@ -80,8 +97,8 @@ Secret keys required:
 Convex smoke-test action for configured provider path:
 
 ```bash
-npx convex run testGoogleAI:testGoogleAI '{}'
-npx convex run testGoogleAI:testGoogleMealPlan '{}'
+npx convex run testMealAI:testConfiguredAI '{}'
+npx convex run testMealAI:testConfiguredMealPlan '{}'
 ```
 
 Each test response includes the provider/model snapshot so you can verify which path executed.
@@ -97,3 +114,8 @@ Each test response includes the provider/model snapshot so you can verify which 
 ## Testing
 
 Manual test guidance is in `TESTING.md`.
+
+## Local Reset Workflow
+
+For a clean auth retest, use **Reset local data** on `/household` while signed in.
+This removes the signed-in user's household, members, meal plans, shopping lists, and feedback records.

@@ -9,6 +9,7 @@
  */
 
 import type * as aiProvider from "../aiProvider.js";
+import type * as auth from "../auth.js";
 import type * as feedbackRecords from "../feedbackRecords.js";
 import type * as households from "../households.js";
 import type * as mealGeneration from "../mealGeneration.js";
@@ -16,7 +17,7 @@ import type * as mealPlans from "../mealPlans.js";
 import type * as persons from "../persons.js";
 import type * as shoppingLists from "../shoppingLists.js";
 import type * as storage from "../storage.js";
-import type * as testGoogleAI from "../testGoogleAI.js";
+import type * as testMealAI from "../testMealAI.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +27,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   aiProvider: typeof aiProvider;
+  auth: typeof auth;
   feedbackRecords: typeof feedbackRecords;
   households: typeof households;
   mealGeneration: typeof mealGeneration;
@@ -33,7 +35,7 @@ declare const fullApi: ApiFromModules<{
   persons: typeof persons;
   shoppingLists: typeof shoppingLists;
   storage: typeof storage;
-  testGoogleAI: typeof testGoogleAI;
+  testMealAI: typeof testMealAI;
 }>;
 
 /**

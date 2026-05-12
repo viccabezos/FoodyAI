@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SessionActions } from '@/components/auth/SessionActions';
 
 const quickLinks = [
   {
@@ -23,9 +24,10 @@ export default function HomePage() {
     <main className="min-h-screen bg-gradient-to-b from-amber-50 via-orange-50 to-white px-4 py-10 text-slate-900 sm:px-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
         <section className="rounded-3xl border border-amber-200/70 bg-white/90 p-8 shadow-sm backdrop-blur sm:p-10">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-amber-700">
-            FoodyAI
-          </p>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-700">FoodyAI</p>
+            <SessionActions />
+          </div>
           <h1 className="max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
             Plan meals for your household with a practical AI workflow.
           </h1>
@@ -53,7 +55,7 @@ export default function HomePage() {
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-700">
             <li>Household and member management is shipped for local development.</li>
             <li>Meal-plan generation and meal editing are available through Convex actions.</li>
-            <li>Auth and production hardening are pending future milestones.</li>
+            <li>Authentication and account sessions are now available through Clerk.</li>
           </ul>
         </section>
       </div>

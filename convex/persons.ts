@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
+import { requireOwnedHousehold, requireOwnedPerson } from './auth';
 
 export const add = mutation({
   args: {
@@ -15,6 +16,8 @@ export const add = mutation({
     goals: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     const personId = await ctx.db.insert("persons", {
       householdId: args.householdId,
       name: args.name,
@@ -41,7 +44,7 @@ export const get = query({
     id: v.id("persons"),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.id);
+    return await requireOwnedPerson(ctx, args.id);
   },
 });
 
@@ -50,6 +53,8 @@ export const getByHousehold = query({
     householdId: v.id("households"),
   },
   handler: async (ctx, args) => {
+    await requireOwnedHousehold(ctx, args.householdId);
+
     return await ctx.db
       .query("persons")
       .withIndex("by_household", (q) => q.eq("householdId", args.householdId))
@@ -71,10 +76,7 @@ export const update = mutation({
     goals: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const person = await ctx.db.get(args.id);
-    if (!person) {
-      throw new Error("Person not found");
-    }
+    const person = await requireOwnedPerson(ctx, args.id);
 
     const updates: Record<string, unknown> = {};
     
@@ -111,10 +113,7 @@ export const remove = mutation({
     id: v.id("persons"),
   },
   handler: async (ctx, args) => {
-    const person = await ctx.db.get(args.id);
-    if (!person) {
-      throw new Error("Person not found");
-    }
+    await requireOwnedPerson(ctx, args.id);
     await ctx.db.delete(args.id);
     return { success: true };
   },
